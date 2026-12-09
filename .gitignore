@@ -4,3 +4,14 @@ whatsapp.log
 whatsapp-bridge/whatsapp-client
 .claude/
 .serena/
+**/store/
+**/api_token
+*.db-*
+*.db-shm
+*.db-wal
+.env
+.env.*
+!.env.example
+coverage*
+*.test
+whatsapp-bridge/bridge

@@ -1,0 +1,133 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"sync"
+	"time"
+
+	"go.mau.fi/whatsmeow"
+)
+
+type bridgeOperations struct {
+	isConnected func() bool
+	send        func(context.Context, SendMessageRequest) (bool, string)
+	download    func(context.Context, DownloadMediaRequest) (DownloadMediaResponse, error)
+}
+
+type bridgeAPI struct {
+	config     Config
+	operations bridgeOperations
+	sendMutex  sync.Mutex
+	lastSend   time.Time
+}
+
+func newAPIHandler(config Config, token string, operations bridgeOperations) http.Handler {
+	api := &bridgeAPI{config: config, operations: operations}
+	mux := http.NewServeMux()
+	mux.HandleFunc("/api/status", api.handleStatus)
+	mux.HandleFunc("/api/send", api.handleSend)
+	mux.HandleFunc("/api/download", api.handleDownload)
+	return authenticate(token, mux)
+}
+
+func (api *bridgeAPI) handleStatus(writer http.ResponseWriter, request *http.Request) {
+	if !requireMethod(writer, request, http.MethodGet) {
+		return
+	}
+	writeJSON(writer, http.StatusOK, map[string]any{
+		"success": true, "connected": api.operations.isConnected(),
+		"read_only": !api.config.CanSend, "allowed_chats": api.config.AllowedChats,
+	})
+}
+
+func (api *bridgeAPI) handleSend(writer http.ResponseWriter, request *http.Request) {
+	if !requireMethod(writer, request, http.MethodPost) {
+		return
+	}
+	if !api.config.CanSend {
+		writeAPIError(writer, http.StatusForbidden, "Sending is disabled; bridge is read-only")
+		return
+	}
+	var payload SendMessageRequest
+	if !decodeRequest(writer, request, &payload) {
+		return
+	}
+	chat, err := normalizeChat(payload.Recipient)
+	if err != nil || !api.config.Allows(chat) {
+		writeAPIError(writer, http.StatusForbidden, "Recipient is not allowed")
+		return
+	}
+	payload.Recipient = chat
+	if payload.Message == "" && payload.MediaPath == "" && payload.ReplyID == "" {
+		writeAPIError(writer, http.StatusBadRequest, "Message or media is required")
+		return
+	}
+	if payload.ReplyID != "" && (payload.ContextID == "" || (payload.ReplyType != "" && payload.ReplyType != "list" && payload.ReplyType != "button")) {
+		writeAPIError(writer, http.StatusBadRequest, "Interactive replies require context_id and a valid reply_type")
+		return
+	}
+	api.sendMutex.Lock()
+	defer api.sendMutex.Unlock()
+	if time.Since(api.lastSend) < 2*time.Second {
+		writer.Header().Set("Retry-After", "2")
+		writeAPIError(writer, http.StatusTooManyRequests, "Please wait before sending again")
+		return
+	}
+	api.lastSend = time.Now()
+	ctx, cancel := context.WithTimeout(request.Context(), 30*time.Second)
+	defer cancel()
+	success, message := api.operations.send(ctx, payload)
+	if !success {
+		writeAPIError(writer, http.StatusBadGateway, message)
+		return
+	}
+	writeJSON(writer, http.StatusOK, SendMessageResponse{Success: true, Message: message})
+}
+
+func (api *bridgeAPI) handleDownload(writer http.ResponseWriter, request *http.Request) {
+	if !requireMethod(writer, request, http.MethodPost) {
+		return
+	}
+	var payload DownloadMediaRequest
+	if !decodeRequest(writer, request, &payload) {
+		return
+	}
+	chat, err := normalizeChat(payload.ChatJID)
+	if err != nil || !api.config.Allows(chat) {
+		writeAPIError(writer, http.StatusForbidden, "Chat is not allowed")
+		return
+	}
+	if payload.MessageID == "" {
+		writeAPIError(writer, http.StatusBadRequest, "message_id is required")
+		return
+	}
+	payload.ChatJID = chat
+	ctx, cancel := context.WithTimeout(request.Context(), 30*time.Second)
+	defer cancel()
+	response, err := api.operations.download(ctx, payload)
+	if err != nil {
+		writeAPIError(writer, http.StatusBadGateway, "Media download failed")
+		return
+	}
+	writeJSON(writer, http.StatusOK, response)
+}
+
+func newBridgeServer(client *whatsmeow.Client, store *MessageStore, config Config, token string) *http.Server {
+	operations := bridgeOperations{
+		isConnected: func() bool { return client.IsConnected() && client.IsLoggedIn() },
+		send: func(ctx context.Context, request SendMessageRequest) (bool, string) {
+			return sendWhatsAppMessage(ctx, client, request, store)
+		},
+		download: func(ctx context.Context, request DownloadMediaRequest) (DownloadMediaResponse, error) {
+			success, mediaType, filename, path, err := downloadMedia(ctx, client, store, request.MessageID, request.ChatJID)
+			return DownloadMediaResponse{Success: success, Message: mediaType, Filename: filename, Path: path}, err
+		},
+	}
+	return &http.Server{
+		Addr: fmt.Sprintf("127.0.0.1:%d", config.Port), Handler: newAPIHandler(config, token, operations),
+		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second,
+		WriteTimeout: 40 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 8 << 10,
+	}
+}

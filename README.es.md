@@ -1,0 +1,69 @@
+# WhatsApp MCP
+
+MCP local para WhatsApp con acceso por chat y envíos desactivados por defecto.
+
+[English](README.md) · [Validación pendiente](docs/readiness.md)
+
+La primera entrega está destinada a un piloto de solo lectura en Linux/WSL.
+La vinculación, sincronización y descarga reales deben comprobarse antes de
+recomendar su uso habitual.
+
+## Preparación
+
+Requiere uv 0.13.13+, Python 3.11+, compilador C y Go 1.26+ con descarga automática
+del toolchain fijado a 1.27.5.
+
+```sh
+git clone --branch hardening/personal-use https://github.com/demarchenac/whatsapp-mcp.git
+cd whatsapp-mcp
+make setup
+make verify
+make build
+cd whatsapp-bridge
+./bridge --init
+```
+
+El último comando crea la configuración privada y muestra su ubicación, sin
+conectar WhatsApp. Edita `allowed_chats` para incluir solo tu número con prefijo
+internacional; conserva `enable_send:false`. Una lista vacía bloquea todos los chats.
+
+```json
+{
+  "allowed_chats": ["TU_NUMERO_CON_PREFIJO_DE_PAIS"],
+  "enable_send": false,
+  "port": 8080
+}
+```
+
+```sh
+./bridge --check
+./bridge
+```
+
+Escanea el QR vigente desde WhatsApp → Dispositivos vinculados. La API escucha
+solo en `127.0.0.1` y usa un token privado generado automáticamente. No copies
+ese token al cliente MCP ni lo subas a GitHub.
+
+Configura un cliente MCP stdio con `uv --directory /ruta/whatsapp-mcp/whatsapp-mcp-server
+run --locked --no-dev main.py`. Si personalizas `WHATSAPP_STORE_DIR`, ambos procesos
+deben recibir la misma ruta.
+
+El agente puede consultar estado, chats permitidos, mensajes y contexto; también
+esperar mensajes nuevos y descargar medios autorizados. No puede ampliar su
+propia lista de acceso. Las búsquedas devuelven objetos JSON, por ejemplo:
+`list_messages({"filters":{"query":"recibo","limit":10}})`.
+
+## Envíos
+
+Actívalos únicamente después del piloto de lectura, siguiendo las
+[comprobaciones con cuenta real](docs/readiness.md). Cambiar `enable_send:true`
+requiere reiniciar ambos procesos. Los archivos deben estar en `outbox/` dentro
+del directorio privado y pesar como máximo 32 MiB. Las notas de voz deben ser
+Ogg Opus; la conversión automática se eliminó.
+
+`make verify` ejecuta pruebas unitarias, regresiones e integración entre el bridge
+Go y un cliente MCP real con datos sintéticos. También revisa estilo, compilación
+y dependencias. No vincula cuentas ni envía mensajes reales.
+
+Los datos y la sesión quedan fuera del repositorio. Consulta los
+[límites y criterios de uso](docs/readiness.md) antes de vincular tu cuenta.
