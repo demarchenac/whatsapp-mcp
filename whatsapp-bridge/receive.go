@@ -100,6 +100,7 @@ func handleMessage(client *whatsmeow.Client, messageStore *MessageStore, msg *ev
 		Timestamp: msg.Info.Timestamp, IsFromMe: msg.Info.IsFromMe, MediaType: mediaType,
 		Filename: filename, URL: url, MediaKey: mediaKey, FileSHA256: fileSHA256,
 		EncryptedSHA256: fileEncSHA256, FileLength: fileLength,
+		ReplyToID: extractReplyToID(msg.Message), SenderJID: msg.Info.Sender.ToNonAD().String(),
 	})
 
 	if err != nil {

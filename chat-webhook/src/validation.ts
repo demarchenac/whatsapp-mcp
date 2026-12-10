@@ -45,6 +45,7 @@ export function encode(value: unknown): string {
 }
 
 export function validateRequest(request: ChatRequest): ChatRequest {
+	validateReplyTarget(request.replyTo);
 	for (const value of [request.id, request.channel, request.chatId]) {
 		if (typeof value !== "string" || value.length < 1 || value.length > 256)
 			throw new Error("Invalid request identity");
@@ -63,6 +64,7 @@ export function validateReplies(messages: ChatReply[]): ChatReply[] {
 	if (messages.length > 20)
 		throw new Error("A response can contain at most 20 messages");
 	for (const message of messages) {
+		validateReplyTarget(message.replyTo);
 		if (
 			typeof message.text !== "string" ||
 			message.text.length < 1 ||
@@ -72,4 +74,12 @@ export function validateReplies(messages: ChatReply[]): ChatReply[] {
 		}
 	}
 	return JSON.parse(encode(messages)) as ChatReply[];
+}
+
+function validateReplyTarget(id: string | undefined): void {
+	if (
+		id !== undefined &&
+		(typeof id !== "string" || !id || id.length > 256 || /\s|\p{Cc}/u.test(id))
+	)
+		throw new Error("Invalid reply target");
 }

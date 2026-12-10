@@ -96,6 +96,16 @@ The reusable `chat-webhook` middleware is separately tested with synthetic chann
 workers, callbacks, and SQLite stores. The live automation above used an external
 consumer application; its business code and prompts are not part of this package.
 
+Quoted text replies now have synthetic coverage for archive migration, incoming
+quote preservation, author context, allowed-chat isolation, adapter propagation,
+and receipt reconciliation including the quoted message ID. Actual quote
+rendering on a phone remains a separate real-account check; the earlier text-send
+pilot does not establish it.
+
+Las citas de texto cuentan con pruebas sintéticas de migración, conservación del
+contexto, aislamiento por chat y reconciliación. Su presentación en WhatsApp móvil
+requiere una comprobación real independiente del piloto anterior.
+
 - This is an unofficial WhatsApp Web client. Protocol changes can break it.
 - The allowlist limits this application's archive and MCP access. The linked device
   still holds an account session and receives WhatsApp protocol events beyond those chats.

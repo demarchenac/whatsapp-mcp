@@ -61,6 +61,10 @@ func (api *bridgeAPI) handleSend(writer http.ResponseWriter, request *http.Reque
 		return
 	}
 	payload.Recipient = chat
+	if payload.ReplyToID != "" && (!validReplyID(payload.ReplyToID) || payload.ReplyID != "" || payload.MediaPath != "") {
+		writeAPIError(writer, http.StatusBadRequest, "reply_to_id requires a valid archived text-reply target")
+		return
+	}
 	if payload.MessageID != "" && !regexp.MustCompile(`^[A-Z0-9]{10,64}$`).MatchString(payload.MessageID) {
 		writeAPIError(writer, http.StatusBadRequest, "Invalid message_id")
 		return

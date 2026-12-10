@@ -60,6 +60,10 @@ func NewMessageStore(config Config) (*MessageStore, error) {
 		db.Close()
 		return nil, fmt.Errorf("failed to create tables: %v", err)
 	}
+	if err := migrateReplyColumns(db); err != nil {
+		db.Close()
+		return nil, err
+	}
 
 	return &MessageStore{db: db, config: config}, nil
 }
@@ -90,6 +94,7 @@ type StoredMessage struct {
 	MediaType, Filename, URL              string
 	MediaKey, FileSHA256, EncryptedSHA256 []byte
 	FileLength                            uint64
+	ReplyToID, SenderJID                  string
 }
 
 func (store *MessageStore) StoreMessage(message StoredMessage) error {
@@ -97,8 +102,8 @@ func (store *MessageStore) StoreMessage(message StoredMessage) error {
 		return nil
 	}
 	_, err := store.db.Exec(`INSERT OR REPLACE INTO messages
- (id,chat_jid,sender,content,timestamp,is_from_me,media_type,filename,url,media_key,file_sha256,file_enc_sha256,file_length)
- VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`, message.ID, message.ChatJID, message.Sender, message.Content, message.Timestamp, message.IsFromMe, message.MediaType, message.Filename, message.URL, message.MediaKey, message.FileSHA256, message.EncryptedSHA256, message.FileLength)
+ (id,chat_jid,sender,content,timestamp,is_from_me,media_type,filename,url,media_key,file_sha256,file_enc_sha256,file_length,reply_to_id,sender_jid)
+ VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,COALESCE(NULLIF(?,''),(SELECT reply_to_id FROM messages WHERE id=? AND chat_jid=?),''),COALESCE(NULLIF(?,''),(SELECT sender_jid FROM messages WHERE id=? AND chat_jid=?),''))`, message.ID, message.ChatJID, message.Sender, message.Content, message.Timestamp, message.IsFromMe, message.MediaType, message.Filename, message.URL, message.MediaKey, message.FileSHA256, message.EncryptedSHA256, message.FileLength, message.ReplyToID, message.ID, message.ChatJID, message.SenderJID, message.ID, message.ChatJID)
 	return err
 }
 

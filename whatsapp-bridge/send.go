@@ -23,6 +23,7 @@ type SendMessageRequest struct {
 	Message   string `json:"message"`
 	MediaPath string `json:"media_path,omitempty"`
 	MessageID string `json:"message_id,omitempty"`
+	ReplyToID string `json:"reply_to_id,omitempty"`
 	// Interactive reply simulation: when set, the message is sent as a real
 	// list/button reply carrying the option id, exactly as tapping it would.
 	// reply_type: "list" (default when reply_id is set) or "button".
@@ -221,6 +222,15 @@ func sendWhatsAppMessage(ctx context.Context, client *whatsmeow.Client, request 
 				ContextInfo: ctxInfo,
 			}
 		}
+	} else if request.ReplyToID != "" {
+		if client.Store.ID == nil {
+			return false, "Not logged in to WhatsApp"
+		}
+		context, err := quotedReply(store, recipientJID.String(), request.ReplyToID, *client.Store.ID)
+		if err != nil {
+			return false, err.Error()
+		}
+		msg.ExtendedTextMessage = &waProto.ExtendedTextMessage{Text: proto.String(message), ContextInfo: context}
 	} else {
 		msg.Conversation = proto.String(message)
 	}
@@ -236,6 +246,7 @@ func sendWhatsAppMessage(ctx context.Context, client *whatsmeow.Client, request 
 	archived := StoredMessage{ID: string(response.ID), ChatJID: recipientJID.String(), Sender: client.Store.ID.User,
 		Content: message, Timestamp: response.Timestamp, IsFromMe: true, MediaType: mediaType, Filename: filename,
 		URL: mediaURL, MediaKey: mediaKey, FileSHA256: fileSHA256, EncryptedSHA256: encryptedSHA256, FileLength: length}
+	archived.ReplyToID, archived.SenderJID = request.ReplyToID, client.Store.ID.ToNonAD().String()
 	name := GetChatName(client, store, ChatNameRequest{Chat: recipientJID})
 	if err := archiveSentMessage(store, archived, name); err != nil {
 		return true, fmt.Sprintf("Message sent (id: %s); local archive update failed", response.ID)

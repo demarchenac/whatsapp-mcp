@@ -54,6 +54,20 @@ Result middleware can supply `response.messages` and stop to replace the formatt
 Response middleware can transform, split, or remove outgoing messages. All reply
 destinations are pinned to the original request, and the channel rechecks access.
 
+## Quoted messages
+
+`ChatRequest.replyTo` identifies the message quoted by an incoming event. A formatter
+or response middleware can return `{ text, replyTo: request.id }` to quote that
+event. Quotes are optional; applications decide how a quoted message maps to an
+existing conversation. Queueing and URL deduplication do not make that decision.
+
+The WhatsApp adapter reads `reply_to_id` when the bridge archive supports it and
+keeps older archives readable. Sending a quote requires the updated bridge, which
+resolves the target inside the allowed destination chat. The HTTP field is
+`reply_to_id`; the optional MCP `send_message` argument has the same name. Quoted
+sends currently support text. Reconciliation checks the original quote identity
+as well as the delivery ID and text before confirming an uncertain send.
+
 ## Optional policies
 
 - `dedupe(key)` selects a business identity; keys are scoped by channel and chat.

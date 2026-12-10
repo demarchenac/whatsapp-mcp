@@ -25,6 +25,14 @@ def test_send_requires_allowed_recipient(local_bridge):
         send_message(BETA, "synthetic")
 
 
+def test_text_can_quote_an_archived_message(local_bridge):
+    enable_sending(local_bridge)
+    assert send_message(ALPHA, "synthetic reply", reply_to_id="original")["success"]
+    assert local_bridge.requests[-1][2]["reply_to_id"] == "original"
+    with pytest.raises(ValueError, match="reply target"):
+        send_message(ALPHA, "synthetic", reply_to_id="bad\nquote")
+
+
 def test_approved_file_is_sent_with_token(local_bridge):
     enable_sending(local_bridge)
     filename = local_bridge.directory / "outbox" / "synthetic.txt"

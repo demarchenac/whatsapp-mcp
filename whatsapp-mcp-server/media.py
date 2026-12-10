@@ -1,15 +1,25 @@
 """Explicit sending and scoped media downloads through the authenticated bridge."""
 
+import unicodedata
+
 from bridge import BridgeClient, BridgeError
 
 
-def send_message(recipient: str, message: str) -> dict:
+def send_message(recipient: str, message: str, reply_to_id: str | None = None) -> dict:
     """Send text to an explicitly allowed chat. Available only when the administrator enables sending."""
     if not message or len(message) > 16000:
         raise ValueError("Message must contain between 1 and 16000 characters")
+    if reply_to_id is not None and (
+        not 1 <= len(reply_to_id) <= 256
+        or any(character.isspace() or unicodedata.category(character) == "Cc" for character in reply_to_id)
+    ):
+        raise ValueError("Invalid reply target")
     bridge = BridgeClient()
     chat = bridge.require_chat(recipient, should_send=True)
-    return bridge.request("POST", "/send", {"recipient": chat, "message": message})
+    payload = {"recipient": chat, "message": message}
+    if reply_to_id is not None:
+        payload["reply_to_id"] = reply_to_id
+    return bridge.request("POST", "/send", payload)
 
 
 def send_file(recipient: str, media_path: str) -> dict:

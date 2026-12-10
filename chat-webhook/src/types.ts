@@ -14,11 +14,13 @@ export interface ChatRequest {
 	readonly chatId: string;
 	text: string;
 	occurredAt: string;
+	readonly replyTo?: string;
 	metadata?: Record<string, JsonValue>;
 }
 
 export interface ChatReply {
 	text: string;
+	replyTo?: string;
 	metadata?: Record<string, JsonValue>;
 }
 

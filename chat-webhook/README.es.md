@@ -1,5 +1,19 @@
 # chat-webhook
 
+## Mensajes citados
+
+`ChatRequest.replyTo` contiene el ID del mensaje citado. El formateador o un
+middleware de respuesta puede devolver `{ text, replyTo: request.id }` para citar
+el mensaje entrante. Cada aplicación decide cómo asociarlo con una conversación;
+la cola y la deduplicación no imponen esa política.
+
+El adaptador de WhatsApp lee `reply_to_id` del archivo actualizado y mantiene la
+compatibilidad de lectura con archivos anteriores. El puente actualizado exige
+que el mensaje citado exista dentro del chat de destino permitido. El argumento
+opcional de `send_message` y el campo HTTP se llaman `reply_to_id`. Los envíos
+citados admiten texto. La reconciliación comprueba también la cita antes de
+confirmar un envío incierto.
+
 Capa genérica de middlewares inspirada en Express:
 
 **request → handler → resultado → formato → response → canal**

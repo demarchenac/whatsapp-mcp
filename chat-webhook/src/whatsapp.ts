@@ -110,9 +110,13 @@ export class WhatsAppAdapter implements ChannelAdapter {
 			throw new Error("Invalid poll bounds");
 		const database = this.archive();
 		try {
+			const hasReplies = database
+				.prepare("PRAGMA table_info(messages)")
+				.all()
+				.some((column) => column.name === "reply_to_id");
 			const rows = database
 				.prepare(
-					"SELECT rowid,id,content,timestamp,is_from_me,sender FROM messages WHERE chat_jid=? AND rowid>? ORDER BY rowid LIMIT ?",
+					`SELECT rowid,id,content,timestamp,is_from_me,sender,${hasReplies ? "reply_to_id" : "'' AS reply_to_id"} FROM messages WHERE chat_jid=? AND rowid>? ORDER BY rowid LIMIT ?`,
 				)
 				.all(options.chatId, cursor, limit) as Array<{
 				rowid: number;
@@ -121,6 +125,7 @@ export class WhatsAppAdapter implements ChannelAdapter {
 				timestamp: string;
 				is_from_me: number;
 				sender: string;
+				reply_to_id: string;
 			}>;
 			return {
 				cursor: rows.at(-1)?.rowid ?? cursor,
@@ -131,6 +136,7 @@ export class WhatsAppAdapter implements ChannelAdapter {
 					text: row.content ?? "",
 					occurredAt: new Date(row.timestamp).toISOString(),
 					metadata: { fromMe: Boolean(row.is_from_me), sender: row.sender },
+					...(row.reply_to_id ? { replyTo: row.reply_to_id } : {}),
 				})),
 			};
 		} finally {
@@ -151,6 +157,7 @@ export class WhatsAppAdapter implements ChannelAdapter {
 			recipient: delivery.chatId,
 			message: delivery.text,
 			message_id: delivery.id,
+			...(delivery.replyTo ? { reply_to_id: delivery.replyTo } : {}),
 		});
 		if (response.message_id !== delivery.id)
 			throw new Error("Unexpected delivery acknowledgment");
@@ -166,14 +173,22 @@ export class WhatsAppAdapter implements ChannelAdapter {
 			throw new Error("Chat is not allowed");
 		const database = this.archive();
 		try {
+			const hasReplies = database
+				.prepare("PRAGMA table_info(messages)")
+				.all()
+				.some((column) => column.name === "reply_to_id");
 			const row = database
 				.prepare(
-					"SELECT content,is_from_me FROM messages WHERE id=? AND chat_jid=?",
+					`SELECT content,is_from_me,${hasReplies ? "reply_to_id" : "'' AS reply_to_id"} FROM messages WHERE id=? AND chat_jid=?`,
 				)
 				.get(delivery.id, delivery.chatId) as
-				| { content: string; is_from_me: number }
+				| { content: string; is_from_me: number; reply_to_id: string }
 				| undefined;
-			if (row?.is_from_me && row.content === delivery.text)
+			if (
+				row?.is_from_me &&
+				row.content === delivery.text &&
+				(!delivery.replyTo || row.reply_to_id === delivery.replyTo)
+			)
 				return { id: delivery.id };
 			return undefined;
 		} finally {

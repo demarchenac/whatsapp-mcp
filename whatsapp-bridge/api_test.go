@@ -91,6 +91,9 @@ func TestStrictRequestValidation(t *testing.T) {
 		`{"recipient":"15550000001","message":"x"}{}`,
 		`{"recipient":"15550000001","reply_id":"button"}`,
 		`{"recipient":"15550000001","message":"x","message_id":"invalid"}`,
+		`{"recipient":"15550000001","message":"x","reply_to_id":"bad\nquote"}`,
+		`{"recipient":"15550000001","message":"x","reply_to_id":"parent","media_path":"photo.png"}`,
+		`{"recipient":"15550000001","message":"x","reply_to_id":"parent","reply_id":"button","context_id":"other"}`,
 		`{"recipient":"15550000001","message":"` + strings.Repeat("a", 70<<10) + `"}`,
 	} {
 		sends := 0
