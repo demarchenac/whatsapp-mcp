@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"regexp"
 	"sync"
 	"time"
 
@@ -60,6 +61,13 @@ func (api *bridgeAPI) handleSend(writer http.ResponseWriter, request *http.Reque
 		return
 	}
 	payload.Recipient = chat
+	if payload.MessageID != "" && !regexp.MustCompile(`^[A-Z0-9]{10,64}$`).MatchString(payload.MessageID) {
+		writeAPIError(writer, http.StatusBadRequest, "Invalid message_id")
+		return
+	}
+	if payload.MessageID == "" {
+		payload.MessageID = whatsmeow.GenerateMessageID()
+	}
 	if payload.Message == "" && payload.MediaPath == "" && payload.ReplyID == "" {
 		writeAPIError(writer, http.StatusBadRequest, "Message or media is required")
 		return
@@ -83,7 +91,7 @@ func (api *bridgeAPI) handleSend(writer http.ResponseWriter, request *http.Reque
 		writeAPIError(writer, http.StatusBadGateway, message)
 		return
 	}
-	writeJSON(writer, http.StatusOK, SendMessageResponse{Success: true, Message: message})
+	writeJSON(writer, http.StatusOK, SendMessageResponse{Success: true, Message: message, MessageID: payload.MessageID})
 }
 
 func (api *bridgeAPI) handleDownload(writer http.ResponseWriter, request *http.Request) {

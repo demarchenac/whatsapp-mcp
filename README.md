@@ -4,6 +4,9 @@ A local, scoped WhatsApp MCP with sending disabled by default.
 
 [Español](README.es.md) · [Readiness gates](docs/readiness.md) · [Upstream](docs/upstream.md)
 
+Optional [research automation](docs/automation.md) connects a personal group to a
+durable research-hub inbox and sends short results back to that group.
+
 A manual Linux/WSL pilot passed pairing, message search, image downloads, restart
 persistence, and access revocation with a single-member personal group. Initial
 read-only use of explicitly allowed personal chats is recommended within that

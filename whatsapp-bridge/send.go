@@ -13,14 +13,16 @@ import (
 )
 
 type SendMessageResponse struct {
-	Success bool   `json:"success"`
-	Message string `json:"message"`
+	Success   bool   `json:"success"`
+	Message   string `json:"message"`
+	MessageID string `json:"message_id,omitempty"`
 }
 
 type SendMessageRequest struct {
 	Recipient string `json:"recipient"`
 	Message   string `json:"message"`
 	MediaPath string `json:"media_path,omitempty"`
+	MessageID string `json:"message_id,omitempty"`
 	// Interactive reply simulation: when set, the message is sent as a real
 	// list/button reply carrying the option id, exactly as tapping it would.
 	// reply_type: "list" (default when reply_id is set) or "button".
@@ -224,7 +226,7 @@ func sendWhatsAppMessage(ctx context.Context, client *whatsmeow.Client, request 
 	}
 
 	// Send message
-	response, err := client.SendMessage(ctx, recipientJID, msg)
+	response, err := client.SendMessage(ctx, recipientJID, msg, whatsmeow.SendRequestExtra{ID: request.MessageID})
 
 	if err != nil {
 		return false, fmt.Sprintf("Error sending message: %v", err)

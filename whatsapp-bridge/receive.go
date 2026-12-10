@@ -14,14 +14,15 @@ func extractTextContent(msg *waProto.Message) string {
 		return ""
 	}
 
-	// Try to get text content
-	if text := msg.GetConversation(); text != "" {
-		return text
-	} else if extendedText := msg.GetExtendedTextMessage(); extendedText != nil {
-		return extendedText.GetText()
+	for _, text := range []string{
+		msg.GetConversation(), msg.GetExtendedTextMessage().GetText(),
+		msg.GetImageMessage().GetCaption(), msg.GetVideoMessage().GetCaption(),
+		msg.GetDocumentMessage().GetCaption(),
+	} {
+		if text != "" {
+			return text
+		}
 	}
-
-	// For now, we're ignoring non-text messages
 	return ""
 }
 
@@ -68,7 +69,7 @@ func handleMessage(client *whatsmeow.Client, messageStore *MessageStore, msg *ev
 	chatJID := msg.Info.Chat.String()
 	sender := msg.Info.Sender.User
 
-	// Skip chats outside the monitoring allowlist (no-op if allowlist is empty)
+	// An empty monitoring policy also denies storage.
 	if !messageStore.ShouldStoreChat(chatJID) {
 		return
 	}

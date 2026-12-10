@@ -90,6 +90,7 @@ func TestStrictRequestValidation(t *testing.T) {
 		`{`, `{"recipient":"15550000001","message":"x","unknown":true}`,
 		`{"recipient":"15550000001","message":"x"}{}`,
 		`{"recipient":"15550000001","reply_id":"button"}`,
+		`{"recipient":"15550000001","message":"x","message_id":"invalid"}`,
 		`{"recipient":"15550000001","message":"` + strings.Repeat("a", 70<<10) + `"}`,
 	} {
 		sends := 0

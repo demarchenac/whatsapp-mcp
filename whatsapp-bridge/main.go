@@ -23,6 +23,8 @@ import (
 func main() {
 	shouldInitialize := flag.Bool("init", false, "Create private config.json without connecting")
 	shouldCheck := flag.Bool("check", false, "Validate configuration without connecting")
+	historyChat := flag.String("backfill-chat", "", "Import older history for one allowed chat, then exit")
+	historySince := flag.String("backfill-since", "", "RFC3339 lower bound for history import")
 	flag.Parse()
 	config, err := loadConfig()
 	if err == nil && *shouldInitialize {
@@ -49,13 +51,14 @@ func main() {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	if err := runBridge(ctx, config); err != nil {
+	backfill := BackfillOptions{Chat: *historyChat, Since: *historySince}
+	if err := runBridge(ctx, config, backfill); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }
 
-func runBridge(ctx context.Context, config Config) error {
+func runBridge(ctx context.Context, config Config, backfill BackfillOptions) error {
 	token, err := loadAPIToken(config.StoreDir)
 	if err != nil {
 		return err
@@ -107,6 +110,9 @@ func runBridge(ctx context.Context, config Config) error {
 		return err
 	}
 	fmt.Printf("Connected. Local API: %s. Read-only: %t\n", server.Addr, !config.CanSend)
+	if backfill.Chat != "" || backfill.Since != "" {
+		return backfillHistory(ctx, client, store, backfill)
+	}
 	select {
 	case <-ctx.Done():
 		return nil

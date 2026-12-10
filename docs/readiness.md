@@ -22,11 +22,11 @@ de ese alcance; el uso prolongado y los envíos siguen pendientes.
 - [x] Outbox traversal, escaping symlinks, and oversized files are rejected.
 - [x] Go HTTP + real MCP stdio integration passes with synthetic data.
 - [x] Python and reachable Go dependency scans report no known vulnerabilities.
-- [x] GitHub CI passes on implementation commit `63023831602ffd2d4dd7e8ff24deac4d60dacb26`.
+- [x] GitHub CI passes on read-only baseline `63023831602ffd2d4dd7e8ff24deac4d60dacb26`.
 
 The [implementation CI run](https://github.com/demarchenac/whatsapp-mcp/actions/runs/48425131120)
-passed. Subsequent pilot documentation does not change the implementation tested
-against the account.
+passed. The current pull request records CI for subsequent automation changes;
+their local and live checks are described below.
 
 ## Real account gates / Validación con cuenta real
 
@@ -81,6 +81,16 @@ habitual más amplia necesita observación adicional. Los envíos, grupos con ot
 participantes y respuestas interactivas requieren su propia validación.
 
 ## Boundaries / Límites
+
+The subsequent opt-in research automation pilot recovered the personal group's
+history through the primary device and fed its source links into a durable local
+queue. It reused an existing T3 research thread, delivered a real text summary to
+the same single-member group, and verified the acknowledged remote ID and local
+archive content. Replaying the archived input created no additional URL jobs or
+summary for that research. For this opt-in phase, the bridge's sole allowed chat
+was the group and sending was explicitly enabled. See [automation](automation.md).
+Outbound files, audio, multi-member groups, and sustained operation remain outside
+that validation.
 
 - This is an unofficial WhatsApp Web client. Protocol changes can break it.
 - The allowlist limits this application's archive and MCP access. The linked device
