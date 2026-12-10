@@ -53,3 +53,11 @@ jobs:
           uv run --locked pip-audit
           cd ../whatsapp-bridge
           go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+      - name: Research inbox lint and tests
+        working-directory: integrations/research-hub
+        env:
+          PYTHONPATH: src
+        run: |
+          uv run --no-project --python 3.12 --with pytest==9.2.0 --with ruff==0.17.6 ruff check src tests
+          uv run --no-project --python 3.12 --with pytest==9.2.0 --with ruff==0.17.6 ruff format --check src tests
+          uv run --no-project --python 3.12 --with pytest==9.2.0 --with ruff==0.17.6 pytest -q

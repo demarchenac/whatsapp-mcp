@@ -1,0 +1,17 @@
+[Unit]
+Description=Private WhatsApp bridge for research-hub
+After=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=%h/.config/research-hub/services.env
+ExecStart=/usr/bin/env ${WHATSAPP_BRIDGE_BINARY}
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+UMask=0077
+StandardOutput=append:%h/.local/state/research-hub/bridge.log
+StandardError=append:%h/.local/state/research-hub/bridge.log
+
+[Install]
+WantedBy=default.target

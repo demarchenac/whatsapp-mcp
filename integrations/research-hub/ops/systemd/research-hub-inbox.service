@@ -1,0 +1,16 @@
+[Unit]
+Description=WhatsApp link inbox for research-hub
+Requires=whatsapp-research-bridge.service
+After=whatsapp-research-bridge.service
+
+[Service]
+Type=simple
+EnvironmentFile=%h/.config/research-hub/services.env
+ExecStart=/usr/bin/env ${RESEARCH_HUB_PYTHON} -m rh inbox run
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=50
+UMask=0077
+
+[Install]
+WantedBy=default.target

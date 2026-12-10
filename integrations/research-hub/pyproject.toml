@@ -1,0 +1,35 @@
+[project]
+name = "research-hub"
+version = "0.1.0"
+description = "Knowledge base for multi-topic research: ingest videos with yt-dlp and transcribe them with faster-whisper"
+requires-python = ">=3.12"
+dependencies = [
+    "av>=16,<17",
+    "faster-whisper>=1.2.1",
+    "nvidia-cublas-cu12>=12.9.3.13",
+    "nvidia-cudnn-cu12>=9,<10",
+    "webvtt-py>=0.8.0",
+    "yt-dlp[default]>=2026.11.23",
+]
+
+[project.scripts]
+rh = "rh.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.13,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "rh"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]

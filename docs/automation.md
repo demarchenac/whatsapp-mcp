@@ -4,7 +4,8 @@ The companion `research-hub` inbox reads only its configured personal group,
 deduplicates source URLs in a private SQLite ledger, and wakes T3 through a private
 webhook when a research is pending. Research workers enqueue short summaries;
 the inbox delivers them back to that same group. Its integration and operational
-commands are documented in `research-hub/docs/whatsapp-inbox.md`.
+commands are included in the [research-hub companion](../integrations/research-hub/README.md)
+and its [inbox guide](../integrations/research-hub/docs/whatsapp-inbox.md).
 
 Automation explicitly opts into text sending: the bridge's `allowed_chats` contains
 only the personal group and `enable_send` is true. The inbox refuses delivery if
