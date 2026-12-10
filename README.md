@@ -4,8 +4,10 @@ A local, scoped WhatsApp MCP with sending disabled by default.
 
 [Español](README.es.md) · [Readiness gates](docs/readiness.md) · [Upstream](docs/upstream.md)
 
-This branch is being validated for a personal read-only pilot. Real-account
-pairing, synchronization, and downloads must pass before routine use is recommended.
+A manual Linux/WSL pilot passed pairing, message search, image downloads, restart
+persistence, and access revocation with a single-member personal group. Initial
+read-only use of explicitly allowed personal chats is recommended within that
+scope. Longer use and sending remain separate [readiness gates](docs/readiness.md).
 
 ## Requirements
 

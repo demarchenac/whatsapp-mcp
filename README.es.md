@@ -2,11 +2,13 @@
 
 MCP local para WhatsApp con acceso por chat y envíos desactivados por defecto.
 
-[English](README.md) · [Validación pendiente](docs/readiness.md)
+[English](README.md) · [Estado de validación](docs/readiness.md)
 
-La primera entrega está destinada a un piloto de solo lectura en Linux/WSL.
-La vinculación, sincronización y descarga reales deben comprobarse antes de
-recomendar su uso habitual.
+El piloto manual en Linux/WSL pasó la vinculación, búsqueda de mensajes, descarga
+de una foto, persistencia tras reinicios y revocación de acceso con un grupo
+personal de un único participante. Se recomienda el uso inicial de solo lectura
+en los chats personales autorizados, dentro de ese alcance. El uso prolongado
+y los envíos conservan sus [comprobaciones pendientes](docs/readiness.md).
 
 ## Preparación
 
