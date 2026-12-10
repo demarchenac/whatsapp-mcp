@@ -92,6 +92,10 @@ was the group and sending was explicitly enabled. See [automation](automation.md
 Outbound files, audio, multi-member groups, and sustained operation remain outside
 that validation.
 
+The reusable `chat-webhook` middleware is separately tested with synthetic channels,
+workers, callbacks, and SQLite stores. The live automation above used an external
+consumer application; its business code and prompts are not part of this package.
+
 - This is an unofficial WhatsApp Web client. Protocol changes can break it.
 - The allowlist limits this application's archive and MCP access. The linked device
   still holds an account session and receives WhatsApp protocol events beyond those chats.

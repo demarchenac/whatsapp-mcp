@@ -4,8 +4,9 @@ MCP local para WhatsApp con acceso por chat y envíos desactivados por defecto.
 
 [English](README.md) · [Estado de validación](docs/readiness.md)
 
-La [automatización opcional de investigación](docs/automation.md) conecta un grupo
-personal con la cola de research-hub y devuelve resúmenes cortos al mismo grupo.
+[chat-webhook](chat-webhook/README.es.md) añade middlewares genéricos de request,
+resultado y response. Cada aplicación configura sus handlers, cola, deduplicación
+y formato de respuesta. Consulta la [guía de integración](docs/automation.md).
 
 El piloto manual en Linux/WSL pasó la vinculación, búsqueda de mensajes, descarga
 de una foto, persistencia tras reinicios y revocación de acceso con un grupo

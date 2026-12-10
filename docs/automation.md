@@ -1,40 +1,75 @@
-# Research automation
+# Generic chat automation
 
-The companion `research-hub` inbox reads only its configured personal group,
-deduplicates source URLs in a private SQLite ledger, and wakes T3 through a private
-webhook when a research is pending. Research workers enqueue short summaries;
-the inbox delivers them back to that same group. Its integration and operational
-commands are included in the [research-hub companion](../integrations/research-hub/README.md)
-and its [inbox guide](../integrations/research-hub/docs/whatsapp-inbox.md).
+[chat-webhook](../chat-webhook/README.md) is an optional TypeScript middleware
+package alongside the Go/Python WhatsApp MCP. It handles the communication
+lifecycle; applications supply their work and response handlers.
 
-Automation explicitly opts into text sending: the bridge's `allowed_chats` contains
-only the personal group and `enable_send` is true. The inbox refuses delivery if
-the bridge policy contains another chat. This is separate from the default
-read-only configuration, which remains unchanged for new installations.
+```text
+authorized channel event
+  → request middleware
+  → handler / external worker
+  → result middleware
+  → application formatter
+  → response middleware
+  → original channel
+```
 
-`POST /api/send` accepts an optional uppercase alphanumeric `message_id` (10–64
-characters), uses that identity for the WhatsApp send, and returns it as structured
-data. The inbox records a pending summary before sending and excludes its body
-and remote identity from link collection. Uncertain sends require reconciliation
-against the local archive before another attempt; they are not blindly repeated.
+Plugins use `await next()` to continue and can short circuit their stage. Queueing,
+business deduplication, generated-reply filtering, and response splitting are
+optional. Queue admission and the selected dedupe identity are persisted in one
+transaction. Memory and private SQLite stores implement the same contract.
 
-Message text and image/video/document captions are archived for permitted chats.
-Caption links can therefore enter the same deduplicated inbox as ordinary text.
+Workers can return a result immediately or acknowledge asynchronous work. Later
+callbacks use a token limited to one job and cannot replace its recipient. Result
+and response middleware run for both paths. External task references can be bound
+once and reused for repeated source events.
 
-To recover history that predates chat authorization, stop the running bridge and
-use its administrator CLI with the same private `WHATSAPP_STORE_DIR`:
+The package ships a WhatsApp adapter, an authenticated callback HTTP handler,
+a configurable worker-webhook handler, and a small example. The
+[T3 recipe](adapters/t3.md) describes an optional consumer. Project selection,
+prompts, business logic, and task output schemas belong in the consuming app.
+
+## Configure a consumer
+
+Node 24+ and pnpm are required for the optional middleware package:
+
+```sh
+make setup-comms
+make test-comms
+```
+
+Build and pair the WhatsApp bridge first using its normal setup. Give it an
+explicit chat policy. Sending stays disabled by default; enabling it is an
+administrator action. The WhatsApp adapter checks that policy before each send
+and each historical poll.
+
+Applications may embed the library or adapt
+[the configurable example](../chat-webhook/examples/whatsapp.ts). Private queue
+files, bridge tokens, webhook credentials, and channel configuration stay outside
+the checkout. Incoming text, links, and worker results are untrusted data.
+
+## Delivery guarantees
+
+The bridge accepts an optional uppercase alphanumeric `message_id` (10–64
+characters) and returns it as structured data. The middleware saves replies and
+stable delivery IDs before sending. Repeated callbacks do not repeat completed
+formatting or delivery. An uncertain send is retained until its remote identity
+can be reconciled; it is not blindly resent.
+
+Worker leases allow recovery after a crash. Dispatch is therefore at least once:
+external workers must use the supplied idempotency key for their own side effects.
+Transport acknowledgments do not provide a universal exactly-once guarantee.
+
+## Administrator history recovery
+
+The bridge preserves links in text and image/video/document captions. Stop its
+normal process before requesting earlier history with the same private store:
 
 ```sh
 ./bridge --backfill-chat ALLOWED_CHAT_JID --backfill-since 2026-12-09T00:00:00-05:00
 ```
 
-This uses the existing linked session to request pages of 50 older messages from
-the primary phone, starting from the oldest archived message. It exits when it
-reaches the requested date or the phone provides no older history. Requests are
-bounded by page count and timeout, respect the chat policy, and do not enable
-ordinary message sending. Restart the normal bridge afterward. A history anchor
-requires at least one archived message in that chat.
-
-On-demand history is not guaranteed to contain every past message. A timed-out
-request can be retried from the oldest stored anchor. Never expand the archive
-policy simply to obtain group metadata or recover unrelated messages.
+The existing linked session requests pages of 50 older messages from the primary
+phone, starting from the oldest archived message. The operation is chat-scoped,
+bounded by timeout/page count, and independent of ordinary message sending.
+Restart the bridge afterward. History availability depends on the phone.

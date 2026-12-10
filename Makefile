@@ -1,4 +1,10 @@
-.PHONY: setup test audit verify build
+.PHONY: setup test audit verify build setup-comms test-comms
+
+setup-comms:
+	cd chat-webhook && pnpm install --frozen-lockfile
+
+test-comms:
+	cd chat-webhook && pnpm verify
 
 setup:
 	cd whatsapp-mcp-server && uv sync --locked

@@ -1,0 +1,53 @@
+{
+	"name": "chat-webhook",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"description": "Composable request, result, and response middleware for chat workflows",
+	"license": "MIT",
+	"engines": {
+		"node": ">=24"
+	},
+	"packageManager": "pnpm@10.34.5",
+	"files": [
+		"dist",
+		"README.md",
+		"README.es.md",
+		"LICENSE"
+	],
+	"exports": {
+		".": {
+			"types": "./dist/index.d.mts",
+			"import": "./dist/index.mjs"
+		},
+		"./sqlite": {
+			"types": "./dist/sqlite.d.mts",
+			"import": "./dist/sqlite.mjs"
+		},
+		"./whatsapp": {
+			"types": "./dist/whatsapp.d.mts",
+			"import": "./dist/whatsapp.mjs"
+		},
+		"./http": {
+			"types": "./dist/http.d.mts",
+			"import": "./dist/http.mjs"
+		}
+	},
+	"scripts": {
+		"check": "biome check .",
+		"format": "biome check --write .",
+		"typecheck": "tsc --noEmit",
+		"test": "vitest run",
+		"build": "tsdown",
+		"example:whatsapp": "pnpm build && node dist/example.mjs",
+		"verify": "pnpm check && pnpm typecheck && pnpm test && pnpm build && pnpm smoke",
+		"smoke": "tsc -p scripts/tsconfig.json && node scripts/smoke.ts"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.6.10",
+		"@types/node": "^24.0.0",
+		"tsdown": "0.23.10",
+		"typescript": "7.0.2",
+		"vitest": "5.1.2"
+	}
+}

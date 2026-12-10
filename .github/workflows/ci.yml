@@ -53,11 +53,20 @@ jobs:
           uv run --locked pip-audit
           cd ../whatsapp-bridge
           go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
-      - name: Research inbox lint and tests
-        working-directory: integrations/research-hub
-        env:
-          PYTHONPATH: src
-        run: |
-          uv run --no-project --python 3.12 --with pytest==9.2.0 --with ruff==0.17.6 ruff check src tests
-          uv run --no-project --python 3.12 --with pytest==9.2.0 --with ruff==0.17.6 ruff format --check src tests
-          uv run --no-project --python 3.12 --with pytest==9.2.0 --with ruff==0.17.6 pytest -q
+  chat-webhook:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: chat-webhook
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - name: Install pinned pnpm
+        run: npm install --global pnpm@10.34.5 --ignore-scripts
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm verify

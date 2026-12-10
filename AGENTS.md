@@ -1,6 +1,6 @@
 # WhatsApp MCP
 
-This fork is being prepared for a controlled personal WhatsApp pilot. Read
+This fork provides a scoped WhatsApp MCP and optional generic chat middleware. Read
 `docs/readiness.md` and preserve its distinction between offline evidence and
 real-account verification.
 
@@ -16,3 +16,5 @@ real-account verification.
 - Automated tests use synthetic messages and mocked WhatsApp operations, never a real account.
 - Do not count vendored dependencies' tests as application coverage.
 - Follow Conventional Commits. Preserve the upstream MIT attribution.
+- `chat-webhook/` uses TypeScript, pnpm, Biome, and Vitest. Its middleware core must
+  stay independent of application prompts, research files, and agent providers.

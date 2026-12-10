@@ -4,8 +4,9 @@ A local, scoped WhatsApp MCP with sending disabled by default.
 
 [Español](README.es.md) · [Readiness gates](docs/readiness.md) · [Upstream](docs/upstream.md)
 
-Optional [research automation](docs/automation.md) connects a personal group to a
-durable research-hub inbox and sends short results back to that group.
+Optional [chat-webhook](chat-webhook/README.md) provides generic request, result,
+and response middleware. Applications choose their handlers, queue and dedupe
+policies, workers, and reply formats. See the [integration guide](docs/automation.md).
 
 A manual Linux/WSL pilot passed pairing, message search, image downloads, restart
 persistence, and access revocation with a single-member personal group. Initial
