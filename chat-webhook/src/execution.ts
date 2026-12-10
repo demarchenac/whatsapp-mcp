@@ -1,5 +1,5 @@
 import { compose } from "./compose";
-import type { TaskStore } from "./store/tasks";
+import type { TaskStore } from "./persistence/tasks";
 import type {
 	Awaitable,
 	ChannelAdapter,

@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { compose } from "./compose";
 import { complete, type ExecutionOptions, flush, outcome } from "./execution";
-import { createMemoryStore, type TaskStore } from "./store/tasks";
+import { createMemoryStore, type TaskStore } from "./persistence/tasks";
 import {
 	type Awaitable,
 	type ChannelAdapter,

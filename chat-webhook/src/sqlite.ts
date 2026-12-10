@@ -9,8 +9,8 @@ import {
 } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import type { AtomicDriver, Records } from "./store/driver";
-import { TaskStore } from "./store/tasks";
+import type { AtomicDriver, Records } from "./persistence/driver";
+import { TaskStore } from "./persistence/tasks";
 import type { Job } from "./types";
 
 export function createSqliteStore(filename: string): TaskStore {
