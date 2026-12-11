@@ -40,6 +40,7 @@ func (api *bridgeAPI) handleStatus(writer http.ResponseWriter, request *http.Req
 	writeJSON(writer, http.StatusOK, map[string]any{
 		"success": true, "connected": api.operations.isConnected(),
 		"read_only": !api.config.CanSend, "allowed_chats": api.config.AllowedChats,
+		"send_allowed_chats": api.config.SendingChats(),
 	})
 }
 
@@ -56,7 +57,7 @@ func (api *bridgeAPI) handleSend(writer http.ResponseWriter, request *http.Reque
 		return
 	}
 	chat, err := normalizeChat(payload.Recipient)
-	if err != nil || !api.config.Allows(chat) {
+	if err != nil || !api.config.CanSendTo(chat) {
 		writeAPIError(writer, http.StatusForbidden, "Recipient is not allowed")
 		return
 	}

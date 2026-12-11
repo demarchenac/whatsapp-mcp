@@ -27,20 +27,23 @@ func TestHistoryAnchorUsesChronologicalOrder(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer store.Close()
-	for _, fixture := range []struct{ id, timestamp string }{
-		{"later", "2026-12-09T19:00:00-05:00"},
-		{"earlier", "2026-12-09T22:00:00Z"},
+	for _, fixture := range []struct {
+		id, timestamp string
+		isFromMe      bool
+	}{
+		{"later", "2026-12-09T19:00:00-05:00", true},
+		{"earlier", "2026-12-09T22:00:00Z", false},
 	} {
 		timestamp, _ := time.Parse(time.RFC3339, fixture.timestamp)
 		if err := store.StoreChat(testChat, "fixture", timestamp); err != nil {
 			t.Fatal(err)
 		}
-		if err := store.StoreMessage(StoredMessage{ID: fixture.id, ChatJID: testChat, Content: "synthetic", Timestamp: timestamp, IsFromMe: true}); err != nil {
+		if err := store.StoreMessage(StoredMessage{ID: fixture.id, ChatJID: testChat, Content: "synthetic", Timestamp: timestamp, IsFromMe: fixture.isFromMe}); err != nil {
 			t.Fatal(err)
 		}
 	}
 	anchor, err := oldestMessage(store, testChat)
-	if err != nil || anchor.ID != "earlier" || anchor.Chat.String() != testChat || !anchor.IsFromMe {
+	if err != nil || anchor.ID != "earlier" || anchor.Chat.String() != testChat || anchor.IsFromMe {
 		t.Fatal("history anchor does not preserve identity and chronological ordering")
 	}
 }

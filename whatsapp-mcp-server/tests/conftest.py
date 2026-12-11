@@ -32,6 +32,8 @@ def local_bridge(tmp_path, monkeypatch):
                 "read_only": not policy["enable_send"],
                 "allowed_chats": policy["allowed_chats"],
             }
+            if "send_allowed_chats" in policy:
+                payload["send_allowed_chats"] = policy["send_allowed_chats"]
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.end_headers()

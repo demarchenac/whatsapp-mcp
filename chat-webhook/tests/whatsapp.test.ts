@@ -12,6 +12,7 @@ it("uses the authenticated policy for historical polling and every outgoing send
 	const state = directory();
 	const allowed = "120363000000000001@g.us";
 	let chats = [allowed];
+	let sendingChats: unknown;
 	let sends = 0;
 	const server = await listen(
 		createServer((request, response) => {
@@ -28,6 +29,9 @@ it("uses the authenticated policy for historical polling and every outgoing send
 						connected: true,
 						read_only: false,
 						allowed_chats: chats,
+						...(sendingChats === undefined
+							? {}
+							: { send_allowed_chats: sendingChats }),
 					}),
 				);
 				return;
@@ -82,9 +86,26 @@ it("uses the authenticated policy for historical polling and every outgoing send
 	};
 	await adapter.send(delivery);
 	expect(sends).toBe(1);
+	chats.push("another-chat");
+	sendingChats = [allowed];
+	expect(
+		(await adapter.poll({ chatId: "another-chat" })).requests,
+	).toHaveLength(1);
+	await expect(
+		adapter.send({ ...delivery, chatId: "another-chat" }),
+	).rejects.toThrow("not allowed");
+	await adapter.send(delivery);
+	expect(sends).toBe(2);
+	sendingChats = [];
+	await expect(adapter.send(delivery)).rejects.toThrow("not allowed");
+	for (const invalid of [null, true, [123], ["outside-policy"]]) {
+		sendingChats = invalid;
+		await expect(adapter.status()).rejects.toThrow("send policy");
+	}
+	sendingChats = undefined;
 	chats = [];
 	await expect(adapter.send(delivery)).rejects.toThrow("not allowed");
-	expect(sends).toBe(1);
+	expect(sends).toBe(2);
 	chmodSync(join(state, "api_token"), 0o644);
 	await expect(adapter.status()).rejects.toThrow("0600");
 });

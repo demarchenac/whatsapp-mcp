@@ -36,6 +36,7 @@ internacional; conserva `enable_send:false`. Una lista vacía bloquea todos los 
 ```json
 {
   "allowed_chats": ["TU_NUMERO_CON_PREFIJO_DE_PAIS"],
+  "send_allowed_chats": [],
   "enable_send": false,
   "port": 8080
 }
@@ -66,6 +67,13 @@ Actívalos únicamente después del piloto de lectura, siguiendo las
 requiere reiniciar ambos procesos. Los archivos deben estar en `outbox/` dentro
 del directorio privado y pesar como máximo 32 MiB. Las notas de voz deben ser
 Ogg Opus; la conversión automática se eliminó.
+
+`allowed_chats` autoriza lectura y almacenamiento; `send_allowed_chats` autoriza
+envíos únicamente a un subconjunto de esos chats. Una lista de envío vacía bloquea
+todos los envíos, incluso con `enable_send:true`. En configuraciones anteriores,
+omitir ese campo o usar `null` conserva el alcance de envío de `allowed_chats`.
+Configura una lista explícita antes de ampliar la lectura. La API, el MCP y el
+adaptador verifican estos permisos por destinatario.
 
 `make verify` ejecuta pruebas unitarias, regresiones e integración entre el bridge
 Go y un cliente MCP real con datos sintéticos. También revisa estilo, compilación

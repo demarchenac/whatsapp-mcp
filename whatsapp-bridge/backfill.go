@@ -48,7 +48,7 @@ func backfillHistory(ctx context.Context, client *whatsmeow.Client, store *Messa
 	for page := 0; page < 40; page++ {
 		oldest, err := oldestMessage(store, chat)
 		if err == sql.ErrNoRows {
-			return fmt.Errorf("send one message to the allowed chat before requesting history")
+			return fmt.Errorf("history needs an archived message as an anchor; wait for an incoming or outgoing message to sync")
 		}
 		if err != nil {
 			return fmt.Errorf("cannot read the history anchor")

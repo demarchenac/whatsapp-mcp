@@ -25,6 +25,24 @@ def test_send_requires_allowed_recipient(local_bridge):
         send_message(BETA, "synthetic")
 
 
+def test_readable_chat_can_be_denied_sending(local_bridge):
+    enable_sending(local_bridge)
+    local_bridge.policy["allowed_chats"] = [ALPHA, BETA]
+    local_bridge.policy["send_allowed_chats"] = [ALPHA]
+    assert BridgeClient().require_chat(BETA) == BETA
+    with pytest.raises(BridgeError, match="Sending to this chat"):
+        send_message(BETA, "must not send")
+    assert not any(method == "POST" for method, *_ in local_bridge.requests)
+    assert send_message(ALPHA, "allowed")["success"]
+
+
+@pytest.mark.parametrize("sending", [None, True, [123], [BETA]])
+def test_invalid_send_policy_fails_closed(local_bridge, sending):
+    local_bridge.policy["send_allowed_chats"] = sending
+    with pytest.raises(BridgeError, match="invalid access policy"):
+        BridgeClient().status()
+
+
 def test_text_can_quote_an_archived_message(local_bridge):
     enable_sending(local_bridge)
     assert send_message(ALPHA, "synthetic reply", reply_to_id="original")["success"]

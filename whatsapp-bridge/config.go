@@ -10,10 +10,11 @@ import (
 )
 
 type Config struct {
-	AllowedChats []string `json:"allowed_chats"`
-	CanSend      bool     `json:"enable_send"`
-	Port         int      `json:"port"`
-	StoreDir     string   `json:"-"`
+	AllowedChats     []string `json:"allowed_chats"`
+	SendAllowedChats []string `json:"send_allowed_chats"`
+	CanSend          bool     `json:"enable_send"`
+	Port             int      `json:"port"`
+	StoreDir         string   `json:"-"`
 }
 
 var chatPattern = regexp.MustCompile(`^[0-9]{5,32}(-[0-9]{1,20})?@(s\.whatsapp\.net|g\.us|lid|newsletter)$`)
@@ -40,6 +41,36 @@ func (config Config) Allows(chat string) bool {
 		}
 	}
 	return false
+}
+
+func (config Config) CanSendTo(chat string) bool {
+	if !config.CanSend || !config.Allows(chat) {
+		return false
+	}
+	// Omitted/null preserves the sending policy of existing installations.
+	if config.SendAllowedChats == nil {
+		return true
+	}
+	normalized, err := normalizeChat(chat)
+	if err != nil {
+		return false
+	}
+	for _, allowed := range config.SendAllowedChats {
+		if normalized == allowed {
+			return true
+		}
+	}
+	return false
+}
+
+func (config Config) SendingChats() []string {
+	chats := []string{}
+	for _, chat := range config.AllowedChats {
+		if config.CanSendTo(chat) {
+			chats = append(chats, chat)
+		}
+	}
+	return chats
 }
 
 func defaultStoreDir() (string, error) {
@@ -93,10 +124,20 @@ func loadConfig() (Config, error) {
 		}
 		config.AllowedChats[index] = normalized
 	}
+	for index, chat := range config.SendAllowedChats {
+		normalized, err := normalizeChat(chat)
+		if err != nil || !config.Allows(normalized) {
+			return config, fmt.Errorf("send_allowed_chats entry %d must be an allowed chat", index+1)
+		}
+		config.SendAllowedChats[index] = normalized
+	}
 	return config, nil
 }
 
 func initializeConfig(config Config) error {
+	if config.SendAllowedChats == nil {
+		config.SendAllowedChats = []string{}
+	}
 	root, err := os.OpenRoot(config.StoreDir)
 	if err != nil {
 		return err

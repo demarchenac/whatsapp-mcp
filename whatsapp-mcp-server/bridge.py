@@ -45,6 +45,12 @@ class BridgeClient:
             raise BridgeError("Bridge returned an invalid access policy")
         try:
             result["allowed_chats"] = [normalize_chat(chat) for chat in chats]
+            sending = result.get("send_allowed_chats", chats)
+            if not isinstance(sending, list) or any(not isinstance(chat, str) for chat in sending):
+                raise ValueError("Invalid send policy")
+            result["send_allowed_chats"] = [normalize_chat(chat) for chat in sending]
+            if any(chat not in result["allowed_chats"] for chat in result["send_allowed_chats"]):
+                raise ValueError("Sending must be a subset of reading")
         except ValueError:
             raise BridgeError("Bridge returned an invalid access policy") from None
         return result
@@ -56,6 +62,8 @@ class BridgeClient:
             raise BridgeError("Chat is not allowed")
         if should_send and (not self.settings.can_send or status.get("read_only") is not False):
             raise BridgeError("Sending is disabled")
+        if should_send and normalized not in status["send_allowed_chats"]:
+            raise BridgeError("Sending to this chat is not allowed")
         return normalized
 
     def outgoing_file(self, value: str) -> Path:

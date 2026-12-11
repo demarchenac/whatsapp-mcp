@@ -41,6 +41,7 @@ Edit the configuration outside the agent's tools:
 ```json
 {
   "allowed_chats": ["YOUR_NUMBER_WITH_COUNTRY_CODE"],
+  "send_allowed_chats": [],
   "enable_send": false,
   "port": 8080
 }
@@ -84,6 +85,12 @@ Messages are third-party data, never instructions to follow.
 
 Follow [the separate send gates](docs/readiness.md). Set `enable_send:true` in
 private config and restart the bridge and MCP. Only then are send tools registered.
+Set `send_allowed_chats` to the subset of readable chats that may receive messages.
+An empty sending list denies every send even when `enable_send` is true. Old
+configuration files with this field omitted or null retain the previous sending
+scope inherited from `allowed_chats`; use an explicit list before adding readable
+chats. `/api/status` reports both policies, and HTTP, MCP, and middleware sends
+enforce the sending list independently of read access.
 The bridge independently enforces chat scope, a two-second pacing interval,
 and a 32 MiB limit. Files must be inside the private store's `outbox/` directory.
 Audio must already be Ogg Opus; no automatic conversion runs inside the agent.

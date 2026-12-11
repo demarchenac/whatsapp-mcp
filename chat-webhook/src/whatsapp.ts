@@ -28,6 +28,7 @@ interface BridgeStatus {
 	connected: boolean;
 	read_only: boolean;
 	allowed_chats: string[];
+	send_allowed_chats: string[];
 }
 
 export class WhatsAppAdapter implements ChannelAdapter {
@@ -80,7 +81,22 @@ export class WhatsAppAdapter implements ChannelAdapter {
 			typeof status.read_only !== "boolean"
 		)
 			throw new Error("Invalid bridge policy");
-		return status as unknown as BridgeStatus;
+		const allowedChats = status.allowed_chats;
+		const sendingChats =
+			status.send_allowed_chats === undefined
+				? status.allowed_chats
+				: status.send_allowed_chats;
+		if (
+			!Array.isArray(sendingChats) ||
+			sendingChats.some(
+				(chat) => typeof chat !== "string" || !allowedChats.includes(chat),
+			)
+		)
+			throw new Error("Invalid bridge send policy");
+		return {
+			...status,
+			send_allowed_chats: sendingChats,
+		} as unknown as BridgeStatus;
 	}
 
 	private archive(): DatabaseSync {
@@ -149,6 +165,7 @@ export class WhatsAppAdapter implements ChannelAdapter {
 		if (
 			delivery.channel !== "whatsapp" ||
 			!status.allowed_chats.includes(delivery.chatId) ||
+			!status.send_allowed_chats.includes(delivery.chatId) ||
 			status.read_only ||
 			!status.connected
 		)

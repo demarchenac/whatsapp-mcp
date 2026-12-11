@@ -43,6 +43,12 @@ explicit chat policy. Sending stays disabled by default; enabling it is an
 administrator action. The WhatsApp adapter checks that policy before each send
 and each historical poll.
 
+Use `allowed_chats` for readable chats and `send_allowed_chats` for the subset
+that may receive replies. The authenticated status endpoint reports both lists.
+An application can require sending only to its inbox while other chats remain
+available for authorized reading. New generated configurations deny sending to
+every chat until an explicit sending list and `enable_send:true` are configured.
+
 Applications may embed the library or adapt
 [the configurable example](../chat-webhook/examples/whatsapp.ts). Private queue
 files, bridge tokens, webhook credentials, and channel configuration stay outside
@@ -73,3 +79,7 @@ The existing linked session requests pages of 50 older messages from the primary
 phone, starting from the oldest archived message. The operation is chat-scoped,
 bounded by timeout/page count, and independent of ordinary message sending.
 Restart the bridge afterward. History availability depends on the phone.
+Authorizing the chat by number is separate from recovering its past messages.
+The current paginator needs an archived message ID and timestamp as its starting
+anchor. Either an incoming or an outgoing message can supply that anchor; it does
+not require sending a new message if one has already synchronized.

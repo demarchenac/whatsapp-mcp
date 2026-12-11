@@ -36,7 +36,7 @@ type SendMessageRequest struct {
 
 func sendWhatsAppMessage(ctx context.Context, client *whatsmeow.Client, request SendMessageRequest, store *MessageStore) (bool, string) {
 	config := store.config
-	if !config.CanSend || !config.Allows(request.Recipient) {
+	if !config.CanSendTo(request.Recipient) {
 		return false, "Sending is not allowed"
 	}
 	recipient, message, mediaPath := request.Recipient, request.Message, request.MediaPath
