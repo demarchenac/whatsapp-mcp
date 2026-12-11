@@ -2,6 +2,7 @@
 
 from bridge import BridgeError
 from database import MESSAGE_FIELDS, message_dict, open_database
+from history import bootstrap_history
 from settings import normalize_chat
 
 
@@ -27,16 +28,22 @@ def search_contacts(query: str) -> list[dict]:
 def get_chat(chat_jid: str) -> dict:
     """Get an allowed chat and its most recent locally stored message."""
     chat = normalize_chat(chat_jid)
+    recovery = bootstrap_history(chat)
     with open_database() as connection:
         metadata = connection.execute("SELECT * FROM chats WHERE jid = ?", (chat,)).fetchone()
         if metadata is None:
+            if recovery is not None:
+                return {"jid": chat, "name": None, "last_message": None, "history": recovery}
             raise BridgeError("Chat unavailable within the allowed chats")
         recent = connection.execute(
             f"SELECT {MESSAGE_FIELDS} FROM messages m WHERE m.chat_jid = ? "
             "ORDER BY julianday(m.timestamp) DESC,m.rowid DESC LIMIT 1",
             (chat,),
         ).fetchone()
-    return {**dict(metadata), "last_message": message_dict(recent) if recent else None}
+    result = {**dict(metadata), "last_message": message_dict(recent) if recent else None}
+    if recovery is not None:
+        result["history"] = recovery
+    return result
 
 
 def get_direct_chat_by_contact(sender_phone_number: str) -> dict:

@@ -16,6 +16,7 @@ import (
 
 	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/store/sqlstore"
+	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
 	waLog "go.mau.fi/whatsmeow/util/log"
 )
@@ -34,8 +35,8 @@ func main() {
 			return
 		}
 	}
-	if err == nil && len(config.AllowedChats) == 0 {
-		err = fmt.Errorf("configure allowed_chats in %s before connecting", filepath.Join(config.StoreDir, "config.json"))
+	if err == nil && len(config.AllowedChats) == 0 && len(config.AllowedLists) == 0 {
+		err = fmt.Errorf("configure allowed_chats or allowed_lists in %s before connecting", filepath.Join(config.StoreDir, "config.json"))
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -79,16 +80,27 @@ func runBridge(ctx context.Context, config Config, backfill BackfillOptions) err
 		device = container.NewDevice()
 	}
 	client := whatsmeow.NewClient(device, waLog.Noop)
+	client.EmitAppStateEventsOnFullSync = true
 	store, err := NewMessageStore(config)
 	if err != nil {
 		return err
 	}
 	defer func() { client.Disconnect(); store.Close() }()
+	metadata := newMetadataController(client, store)
+	store.metadata = metadata
+	store.history = &historyReader{store: store, syncMetadata: metadata.Sync, requestPage: func(ctx context.Context, anchor types.MessageInfo) error {
+		return requestHistoryPage(ctx, client, store, anchor)
+	}}
 	client.AddEventHandler(func(event any) {
+		metadata.Handle(event)
 		switch value := event.(type) {
 		case *events.Message:
+			if store.ShouldStoreChat(value.Info.Chat.ToNonAD().String()) && !store.ShouldStoreChat(resolveChatJID(client, value.Info.Chat).String()) {
+				metadata.Reconcile()
+			}
 			handleMessage(client, store, value, logger)
 		case *events.HistorySync:
+			metadata.Reconcile()
 			handleHistorySync(client, store, value, logger)
 		case *events.LoggedOut:
 			logger.Warnf("Device logged out; restart to pair again")
@@ -110,6 +122,11 @@ func runBridge(ctx context.Context, config Config, backfill BackfillOptions) err
 		return err
 	}
 	fmt.Printf("Connected. Local API: %s. Read-only: %t\n", server.Addr, !config.CanSend)
+	if len(config.AllowedLists) > 0 {
+		if err := metadata.Sync(ctx); err != nil {
+			logger.Warnf("List metadata synchronization unavailable")
+		}
+	}
 	if backfill.Chat != "" || backfill.Since != "" {
 		return backfillHistory(ctx, client, store, backfill)
 	}

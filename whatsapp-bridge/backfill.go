@@ -28,9 +28,9 @@ WHERE chat_jid=? ORDER BY julianday(timestamp),rowid LIMIT 1`, chat).
 	return message, err
 }
 
-func validateBackfill(config Config, options BackfillOptions) (string, time.Time, error) {
+func validateBackfill(options BackfillOptions, allows func(string) bool) (string, time.Time, error) {
 	chat, err := normalizeChat(options.Chat)
-	if err != nil || !config.Allows(chat) {
+	if err != nil || !allows(chat) {
 		return "", time.Time{}, fmt.Errorf("backfill requires an allowed chat")
 	}
 	since, err := time.Parse(time.RFC3339, options.Since)
@@ -41,19 +41,27 @@ func validateBackfill(config Config, options BackfillOptions) (string, time.Time
 }
 
 func backfillHistory(ctx context.Context, client *whatsmeow.Client, store *MessageStore, options BackfillOptions) error {
-	chat, since, err := validateBackfill(store.config, options)
+	chat, since, err := validateBackfill(options, store.ShouldStoreChat)
 	if err != nil {
 		return err
 	}
+	if store.history != nil {
+		store.history.guard.Lock()
+		defer store.history.guard.Unlock()
+	}
 	for page := 0; page < 40; page++ {
 		oldest, err := oldestMessage(store, chat)
+		source := "archive"
+		if err == sql.ErrNoRows && store.history != nil {
+			oldest, source, err = store.history.Anchor(ctx, chat)
+		}
 		if err == sql.ErrNoRows {
-			return fmt.Errorf("history needs an archived message as an anchor; wait for an incoming or outgoing message to sync")
+			return fmt.Errorf("no synchronized message reference is available for this chat")
 		}
 		if err != nil {
 			return fmt.Errorf("cannot read the history anchor")
 		}
-		if !oldest.Timestamp.After(since) {
+		if source == "archive" && !oldest.Timestamp.After(since) {
 			fmt.Println("History import reached the requested date")
 			return nil
 		}
@@ -70,7 +78,7 @@ func backfillHistory(ctx context.Context, client *whatsmeow.Client, store *Messa
 }
 
 func requestHistoryPage(parent context.Context, client *whatsmeow.Client, store *MessageStore, anchor types.MessageInfo) error {
-	ctx, cancel := context.WithTimeout(parent, 35*time.Second)
+	ctx, cancel := context.WithTimeout(parent, 25*time.Second)
 	defer cancel()
 	completed := make(chan struct{}, 1)
 	handler := client.AddEventHandler(func(event any) {
@@ -79,7 +87,8 @@ func requestHistoryPage(parent context.Context, client *whatsmeow.Client, store 
 			return
 		}
 		for _, conversation := range history.Data.GetConversations() {
-			if conversation.GetID() != anchor.Chat.String() {
+			chat, err := types.ParseJID(conversation.GetID())
+			if err != nil || resolveChatJID(client, chat).String() != resolveChatJID(client, anchor.Chat).String() {
 				continue
 			}
 			storeConversation(client, store, conversation, waLog.Noop)

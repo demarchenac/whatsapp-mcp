@@ -31,6 +31,7 @@ def local_bridge(tmp_path, monkeypatch):
                 "connected": policy["connected"],
                 "read_only": not policy["enable_send"],
                 "allowed_chats": policy["allowed_chats"],
+                "history_recovery": policy.get("history_recovery", False),
             }
             if "send_allowed_chats" in policy:
                 payload["send_allowed_chats"] = policy["send_allowed_chats"]

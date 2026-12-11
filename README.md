@@ -41,6 +41,7 @@ Edit the configuration outside the agent's tools:
 ```json
 {
   "allowed_chats": ["YOUR_NUMBER_WITH_COUNTRY_CODE"],
+  "allowed_lists": [],
   "send_allowed_chats": [],
   "enable_send": false,
   "port": 8080
@@ -94,6 +95,40 @@ enforce the sending list independently of read access.
 The bridge independently enforces chat scope, a two-second pacing interval,
 and a 32 MiB limit. Files must be inside the private store's `outbox/` directory.
 Audio must already be Ogg Opus; no automatic conversion runs inside the agent.
+
+## WhatsApp Lists and history
+
+An administrator can add exact personal WhatsApp List names to `allowed_lists`,
+for example `["Family"]`, and restart the bridge. Matching ignores letter case
+and surrounding whitespace. The bridge synchronizes list membership and real
+message references from WhatsApp app state. Lists authorize reading only;
+sending still requires the separate explicit chat/send policy above.
+
+MCP tools:
+
+- `list_chat_lists()` lists configured Lists and their member counts.
+- `get_chat_list(name, limit=50, page=0)` returns members, archived-message counts,
+  and whether a synchronized history reference is available.
+- `sync_chat_lists()` refreshes metadata without changing the administrator's policy.
+- `fetch_chat_history(chat_jid)` requests one page of up to 50 earlier messages.
+
+`get_chat` and `list_messages` with a specific chat automatically try one page
+when its local archive is empty. Global searches do not fetch every chat. Existing
+archives remain the preferred pagination source. Empty archives can use actual
+message IDs/timestamps synchronized from read/archive state, without sending a
+new chat message or inventing an archive row. The administrator backfill CLI uses
+the same fallback.
+
+History results distinguish `imported`, `no_reference`, `phone_unavailable`, and
+`no_older_messages`. References can be older than the phone's latest message;
+successful import does not prove complete phone-to-bridge history coverage.
+List removals/deletions/renames revoke future access while retaining archived data
+privately. List access stays closed until a fresh metadata sync succeeds after
+each bridge restart. Upgrade and restart both bridge and MCP for the new tools.
+
+Authenticated HTTP equivalents are `GET /api/lists`, `GET /api/list?name=...`,
+`POST /api/metadata/sync` with `{}`, and `POST /api/history` with `{"chat_jid":"..."}`.
+All share the bridge's existing loopback, bearer, Origin, body, and access checks.
 
 ## Checks
 

@@ -14,7 +14,7 @@ func TestBackfillCannotExpandPolicy(t *testing.T) {
 		{Chat: testChat, Since: "today"},
 		{Chat: "", Since: "2026-12-09T00:00:00-05:00"},
 	} {
-		if _, _, err := validateBackfill(config, options); err == nil {
+		if _, _, err := validateBackfill(options, config.Allows); err == nil {
 			t.Fatal("invalid or unauthorized history request accepted")
 		}
 	}

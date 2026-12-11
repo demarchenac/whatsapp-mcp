@@ -1,5 +1,6 @@
 """Authenticated loopback-only client. It never follows redirects or environment proxies."""
 
+import logging
 import os
 from pathlib import Path
 
@@ -14,6 +15,8 @@ class BridgeError(RuntimeError):
 
 class BridgeClient:
     def __init__(self, settings: Settings | None = None):
+        logging.getLogger("httpx").setLevel(logging.WARNING)
+        logging.getLogger("httpcore").setLevel(logging.WARNING)
         self.settings = settings or load_settings()
 
     def request(self, method: str, endpoint: str, payload: dict | None = None) -> dict:

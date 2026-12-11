@@ -36,6 +36,7 @@ internacional; conserva `enable_send:false`. Una lista vacía bloquea todos los 
 ```json
 {
   "allowed_chats": ["TU_NUMERO_CON_PREFIJO_DE_PAIS"],
+  "allowed_lists": [],
   "send_allowed_chats": [],
   "enable_send": false,
   "port": 8080
@@ -78,6 +79,29 @@ adaptador verifican estos permisos por destinatario.
 `make verify` ejecuta pruebas unitarias, regresiones e integración entre el bridge
 Go y un cliente MCP real con datos sintéticos. También revisa estilo, compilación
 y dependencias. No vincula cuentas ni envía mensajes reales.
+
+## Listas e historial
+
+El administrador puede configurar `allowed_lists:["Familia"]` con el nombre exacto
+de una lista personal y reiniciar el bridge. La comparación ignora mayúsculas y
+espacios exteriores. Sus miembros adquieren lectura; la pertenencia no habilita
+envíos. Los destinatarios de envío siguen sujetos a la política explícita de chats.
+
+`list_chat_lists` y `get_chat_list` consultan las listas autorizadas y sus miembros.
+`sync_chat_lists` actualiza los metadatos; no cambia permisos. `fetch_chat_history`
+solicita una página de hasta 50 mensajes anteriores y distingue `imported`,
+`no_reference`, `phone_unavailable` y `no_older_messages`.
+
+Al consultar un chat concreto sin mensajes locales, `get_chat` y `list_messages`
+intentan esa recuperación automáticamente. Utilizan una referencia real de los
+metadatos sincronizados cuando no hay mensajes archivados. Las búsquedas globales
+no disparan recuperaciones masivas. El CLI de backfill también usa esta alternativa.
+
+Las referencias pueden ser anteriores al último mensaje del teléfono; recibir
+una página no demuestra que todo el historial esté sincronizado. Quitar un miembro,
+eliminar una lista o cambiarle el nombre revoca el acceso sin borrar el archivo.
+Tras cada reinicio, la lectura de listas requiere una sincronización nueva exitosa.
+Actualiza y reinicia el bridge y el MCP para cargar las herramientas nuevas.
 
 Los datos y la sesión quedan fuera del repositorio. Consulta los
 [límites y criterios de uso](docs/readiness.md) antes de vincular tu cuenta.

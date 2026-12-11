@@ -76,10 +76,13 @@ normal process before requesting earlier history with the same private store:
 ```
 
 The existing linked session requests pages of 50 older messages from the primary
-phone, starting from the oldest archived message. The operation is chat-scoped,
+phone, starting from the oldest archived message or a synchronized message reference
+when the archive is empty. The operation is chat-scoped,
 bounded by timeout/page count, and independent of ordinary message sending.
 Restart the bridge afterward. History availability depends on the phone.
 Authorizing the chat by number is separate from recovering its past messages.
-The current paginator needs an archived message ID and timestamp as its starting
-anchor. Either an incoming or an outgoing message can supply that anchor; it does
-not require sending a new message if one has already synchronized.
+The paginator needs a real message ID and timestamp as its starting anchor.
+Read/archive app-state metadata can provide these without an archived message.
+Either an incoming or outgoing reference works. Missing references and a phone
+that does not answer remain explicit outcomes, not permission changes or requests
+to send a chat message. See [the MCP tools and HTTP routes](../README.md#whatsapp-lists-and-history).

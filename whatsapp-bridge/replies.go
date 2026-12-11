@@ -67,7 +67,7 @@ func hasMessageColumn(database *sql.DB, column string) bool {
 }
 
 func quotedReply(store *MessageStore, chat, parentID string, ownJID types.JID) (*waProto.ContextInfo, error) {
-	if !store.config.Allows(chat) || !validReplyID(parentID) {
+	if !store.ShouldStoreChat(chat) || !validReplyID(parentID) {
 		return nil, fmt.Errorf("reply target is not allowed")
 	}
 	var content, sender, senderJID string

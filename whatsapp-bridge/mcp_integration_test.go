@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"go.mau.fi/whatsmeow/types"
 	"net"
 	"net/http/httptest"
 	"os"
@@ -27,11 +28,21 @@ func TestMCPReadOnlyIntegration(t *testing.T) {
 		t.Skip("Run uv sync --locked in whatsapp-mcp-server to enable the MCP contract test")
 	}
 	config := testConfig(t)
+	config.AllowedLists = []string{"Test List"}
 	store, err := NewMessageStore(config)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer store.Close()
+	if err := store.SaveMetadata(snapshotFixture()); err != nil {
+		t.Fatal(err)
+	}
+	reader := &historyReader{store: store, requestPage: func(_ context.Context, anchor types.MessageInfo) error {
+		if err := store.StoreChat(anchor.Chat.String(), "Synthetic list contact", time.Now()); err != nil {
+			return err
+		}
+		return store.StoreMessage(StoredMessage{ID: "recovered-list", ChatJID: anchor.Chat.String(), Content: "synthetic-list-history", Timestamp: time.Now()})
+	}}
 	for _, fixture := range []struct{ chat, content string }{
 		{testChat, "synthetic-alpha"}, {"15550000002@s.whatsapp.net", "private-beta"},
 	} {
@@ -45,7 +56,14 @@ func TestMCPReadOnlyIntegration(t *testing.T) {
 	var sends atomic.Int32
 	server := httptest.NewServer(newAPIHandler(config, testToken, bridgeOperations{
 		isConnected: func() bool { return true },
-		send:        func(context.Context, SendMessageRequest) (bool, string) { sends.Add(1); return true, "unexpected" },
+		readChats:   store.ReadableChats, lists: store.ListSummaries, listMembers: store.ListMembers,
+		history: reader.Fetch,
+		syncMetadata: func(context.Context) error {
+			snapshot := snapshotFixture()
+			snapshot.Members = nil
+			return store.SaveMetadata(snapshot)
+		},
+		send: func(context.Context, SendMessageRequest) (bool, string) { sends.Add(1); return true, "unexpected" },
 	}))
 	defer server.Close()
 	_, port, err := net.SplitHostPort(server.Listener.Addr().String())

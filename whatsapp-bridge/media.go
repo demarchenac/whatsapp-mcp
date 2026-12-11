@@ -62,7 +62,7 @@ func (d *MediaDownloader) GetMediaType() whatsmeow.MediaType {
 }
 
 func downloadMedia(ctx context.Context, client *whatsmeow.Client, store *MessageStore, messageID, chatJID string) (bool, string, string, string, error) {
-	if !store.config.Allows(chatJID) {
+	if !store.ShouldStoreChat(chatJID) {
 		return false, "", "", "", fmt.Errorf("chat is not allowed")
 	}
 	mediaType, filename, mediaURL, mediaKey, fileSHA256, encryptedSHA256, length, err := store.GetMediaInfo(messageID, chatJID)

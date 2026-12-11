@@ -119,6 +119,24 @@ La recuperación se comprobó con tres comandos pendientes del grupo personal.
 La lectura adicional quedó habilitada y los envíos restringidos al grupo. Los
 reinicios recuperaron el consumidor sin volver a vincular el dispositivo.
 
+The native List/history integration adds synthetic coverage for list-only read
+access, membership removal/deletion/rename, cold-cache denial, synchronized
+references for empty archives, unavailable phones, concurrent history requests,
+and the authenticated HTTP and real stdio MCP boundary. Tests never send to a
+real account. List membership alone cannot enable sending.
+
+On 2026-12-11 the installed bridge and an actual MCP stdio client exposed the
+configured personal List's 11 contacts and 5 available references, read previously
+recovered history, denied an unapproved List, and returned `no_reference` for an
+empty chat. A real automatic request for another empty chat used `sync_metadata`
+and returned `phone_unavailable` without sending a chat message. The earlier
+diagnostic had recovered 97 messages from two contacts. These observations prove
+the tested read paths and outcomes; they do not establish complete phone history.
+
+La consulta de listas y la recuperación ya pasan por el bridge instalado y el MCP
+real. La prueba distinguió falta de referencia y teléfono sin respuesta, mantuvo
+los envíos limitados al grupo y no envió mensajes a los contactos de la lista.
+
 - This is an unofficial WhatsApp Web client. Protocol changes can break it.
 - The allowlist limits this application's archive and MCP access. The linked device
   still holds an account session and receives WhatsApp protocol events beyond those chats.

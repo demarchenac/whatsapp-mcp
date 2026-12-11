@@ -12,9 +12,14 @@ import (
 )
 
 type bridgeOperations struct {
-	isConnected func() bool
-	send        func(context.Context, SendMessageRequest) (bool, string)
-	download    func(context.Context, DownloadMediaRequest) (DownloadMediaResponse, error)
+	isConnected  func() bool
+	send         func(context.Context, SendMessageRequest) (bool, string)
+	download     func(context.Context, DownloadMediaRequest) (DownloadMediaResponse, error)
+	readChats    func() []string
+	lists        func() ([]listSummary, error)
+	listMembers  func(string, int, int) ([]listMember, error)
+	syncMetadata func(context.Context) error
+	history      func(context.Context, string) (historyResult, error)
 }
 
 type bridgeAPI struct {
@@ -30,6 +35,10 @@ func newAPIHandler(config Config, token string, operations bridgeOperations) htt
 	mux.HandleFunc("/api/status", api.handleStatus)
 	mux.HandleFunc("/api/send", api.handleSend)
 	mux.HandleFunc("/api/download", api.handleDownload)
+	mux.HandleFunc("/api/lists", api.handleLists)
+	mux.HandleFunc("/api/list", api.handleListMembers)
+	mux.HandleFunc("/api/metadata/sync", api.handleMetadataSync)
+	mux.HandleFunc("/api/history", api.handleHistory)
 	return authenticate(token, mux)
 }
 
@@ -39,7 +48,9 @@ func (api *bridgeAPI) handleStatus(writer http.ResponseWriter, request *http.Req
 	}
 	writeJSON(writer, http.StatusOK, map[string]any{
 		"success": true, "connected": api.operations.isConnected(),
-		"read_only": !api.config.CanSend, "allowed_chats": api.config.AllowedChats,
+		"read_only": !api.config.CanSend, "allowed_chats": api.readableChats(),
+		"allowed_lists":      api.config.AllowedLists,
+		"history_recovery":   api.operations.history != nil,
 		"send_allowed_chats": api.config.SendingChats(),
 	})
 }
@@ -108,7 +119,7 @@ func (api *bridgeAPI) handleDownload(writer http.ResponseWriter, request *http.R
 		return
 	}
 	chat, err := normalizeChat(payload.ChatJID)
-	if err != nil || !api.config.Allows(chat) {
+	if err != nil || !api.allowsRead(chat) {
 		writeAPIError(writer, http.StatusForbidden, "Chat is not allowed")
 		return
 	}
@@ -138,6 +149,7 @@ func newBridgeServer(client *whatsmeow.Client, store *MessageStore, config Confi
 			return DownloadMediaResponse{Success: success, Message: mediaType, Filename: filename, Path: path}, err
 		},
 	}
+	configureMetadataOperations(&operations, client, store)
 	return &http.Server{
 		Addr: fmt.Sprintf("127.0.0.1:%d", config.Port), Handler: newAPIHandler(config, token, operations),
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second,

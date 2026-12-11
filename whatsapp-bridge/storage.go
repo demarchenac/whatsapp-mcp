@@ -6,12 +6,16 @@ import (
 	_ "github.com/mattn/go-sqlite3"
 	"net/url"
 	"path/filepath"
+	"sync/atomic"
 	"time"
 )
 
 type MessageStore struct {
-	db     *sql.DB
-	config Config
+	db            *sql.DB
+	config        Config
+	metadataReady atomic.Bool
+	history       *historyReader
+	metadata      *metadataController
 }
 
 func NewMessageStore(config Config) (*MessageStore, error) {
@@ -64,6 +68,10 @@ func NewMessageStore(config Config) (*MessageStore, error) {
 		db.Close()
 		return nil, err
 	}
+	if _, err := db.Exec(metadataSchema); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("cannot create metadata tables")
+	}
 
 	return &MessageStore{db: db, config: config}, nil
 }
@@ -107,4 +115,14 @@ func (store *MessageStore) StoreMessage(message StoredMessage) error {
 	return err
 }
 
-func (store *MessageStore) ShouldStoreChat(chat string) bool { return store.config.Allows(chat) }
+func (store *MessageStore) ShouldStoreChat(chat string) bool {
+	if store.config.Allows(chat) {
+		return true
+	}
+	for _, allowed := range store.ReadableChats() {
+		if chat == allowed {
+			return true
+		}
+	}
+	return false
+}

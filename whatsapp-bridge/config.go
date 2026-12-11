@@ -11,6 +11,7 @@ import (
 
 type Config struct {
 	AllowedChats     []string `json:"allowed_chats"`
+	AllowedLists     []string `json:"allowed_lists"`
 	SendAllowedChats []string `json:"send_allowed_chats"`
 	CanSend          bool     `json:"enable_send"`
 	Port             int      `json:"port"`
@@ -116,6 +117,14 @@ func loadConfig() (Config, error) {
 	}
 	if config.Port < 1024 || config.Port > 65535 {
 		return config, fmt.Errorf("port must be between 1024 and 65535")
+	}
+	if len(config.AllowedLists) > 32 {
+		return config, fmt.Errorf("at most 32 allowed_lists entries are supported")
+	}
+	for _, name := range config.AllowedLists {
+		if !validListName(name) {
+			return config, fmt.Errorf("invalid allowed_lists entry")
+		}
 	}
 	for index, chat := range config.AllowedChats {
 		normalized, err := normalizeChat(chat)
