@@ -106,6 +106,19 @@ Las citas de texto cuentan con pruebas sintéticas de migración, conservación 
 contexto, aislamiento por chat y reconciliación. Su presentación en WhatsApp móvil
 requiere una comprobación real independiente del piloto anterior.
 
+On 2026-12-11, an external private consumer recovered three pending commands and
+verified their acknowledged IDs and quote targets in the personal-group archive.
+The bridge exposed two readable chats and only the group in `send_allowed_chats`.
+MCP permission checks preserved the extra chat's read access and denied sending
+to it without attempting a test send. User-service stop/start and restart checks
+recovered the consumer automatically and preserved the linked session, research
+associations, and existing receipts. Phone rendering and broader account/media
+coverage remain separate checks.
+
+La recuperación se comprobó con tres comandos pendientes del grupo personal.
+La lectura adicional quedó habilitada y los envíos restringidos al grupo. Los
+reinicios recuperaron el consumidor sin volver a vincular el dispositivo.
+
 - This is an unofficial WhatsApp Web client. Protocol changes can break it.
 - The allowlist limits this application's archive and MCP access. The linked device
   still holds an account session and receives WhatsApp protocol events beyond those chats.
