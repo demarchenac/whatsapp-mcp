@@ -1,0 +1,72 @@
+name: checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache-dependency-path: whatsapp-bridge/go.sum
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.13.13'
+          enable-cache: true
+          cache-dependency-glob: whatsapp-mcp-server/uv.lock
+      - name: Install locked Python dependencies
+        working-directory: whatsapp-mcp-server
+        run: uv sync --locked
+      - name: Python lint, format, and tests
+        working-directory: whatsapp-mcp-server
+        run: |
+          uv run --locked ruff check .
+          uv run --locked ruff format --check .
+          uv run --locked pytest -q
+      - name: Go formatting, analysis, build, race tests, and MCP contract
+        working-directory: whatsapp-bridge
+        env:
+          WHATSAPP_TEST_PYTHON: ${{ github.workspace }}/whatsapp-mcp-server/.venv/bin/python
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet ./...
+          go build ./...
+          go test -race -cover ./...
+      - name: Dependency vulnerability scans
+        run: |
+          cd whatsapp-mcp-server
+          uv run --locked pip-audit
+          cd ../whatsapp-bridge
+          go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+  chat-webhook:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: chat-webhook
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - name: Install pinned pnpm
+        run: npm install --global pnpm@10.34.5 --ignore-scripts
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm verify
